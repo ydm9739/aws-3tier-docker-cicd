@@ -7,7 +7,11 @@ app = Flask(__name__)
 
 @app.route("/health")
 def health():
-    return jsonify(status="ok", server="aws-docker-app")
+    return jsonify(
+        status="ok",
+        server="aws-docker-app",
+        release="v2"
+    )
 
 @app.route("/servers")
 def servers():

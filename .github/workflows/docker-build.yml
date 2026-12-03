@@ -1,5 +1,5 @@
 
-name: Docker CI Build
+name: Docker CI - S3 Upload
 
 on:
   push:
@@ -7,19 +7,29 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
-  docker-build:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v6
 
       - name: Build Docker image
-        uses: docker/build-push-action@v7
+        run: |
+          docker build -t ydm-portfolio-app:latest .
+          docker save ydm-portfolio-app:latest | gzip -1 > portfolio-app.tar.gz
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
         with:
-          context: .
-          push: false
-          tags: ydm-portfolio-app:latest
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      - name: Upload image to S3
+        run: |
+          aws s3 cp portfolio-app.tar.gz \
+            s3://ydm-3tier-cicd-ydm0808/releases/portfolio-app.tar.gz
